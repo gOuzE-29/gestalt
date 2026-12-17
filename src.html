@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Гештальт — прототип 2</title>
+<style>
+  :root { --bg:#14213d; --panel:#1d2d50; --txt:#f1f1f1; --acc:#fca311; --ok:#4caf50; --bad:#e63946; --water:#4cc9f0; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt);
+         user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+  header { padding:10px 14px; display:flex; justify-content:space-between; align-items:center; background:var(--panel); }
+  header h1 { font-size:18px; margin:0; }
+  #score { font-size:14px; }
+  main { padding:12px; max-width:760px; margin:0 auto; }
+  .screen { display:none; } .screen.on { display:block; }
+  h3 { margin:16px 0 6px; font-size:15px; opacity:.8; font-weight:600; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { padding:9px 12px; border-radius:18px; border:0; background:#3a4d7a; color:var(--txt); font-size:15px; }
+  .chip.on { background:var(--acc); color:#000; font-weight:600; }
+  .lvl { display:block; width:100%; margin:8px 0; padding:13px; border:0; border-radius:12px; background:var(--panel);
+         color:var(--txt); font-size:17px; text-align:left; }
+  .lvl b { color:var(--acc); } .lvl small { display:block; opacity:.75; margin-top:4px; font-size:13px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  button.act { padding:11px 15px; border:0; border-radius:10px; font-size:16px; background:var(--acc); color:#000; font-weight:600; }
+  button.sec { background:#3a4d7a; color:var(--txt); font-weight:500; }
+  #notes { display:flex; flex-wrap:wrap; gap:3px; padding:8px; background:var(--panel); border-radius:12px; }
+  .n { height:26px; border-radius:5px; background:#3a4d7a; display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .n.miss { background:transparent; border:2px dashed var(--acc); color:var(--acc); }
+  .n.cur { box-shadow:0 0 0 3px #fff; }
+  .n.done { background:var(--ok); color:#fff; }
+  .n.play { background:#fff; color:#000; }
+  #msg { min-height:24px; margin:8px 0; font-size:17px; text-align:center; }
+  #msg.ok { color:var(--ok); } #msg.bad { color:var(--bad); }
+  #pad { margin-top:10px; }
+  .glasses { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; justify-items:center; }
+  .glass { display:flex; flex-direction:column; align-items:center; }
+  .glass svg { width:52px; height:110px; }
+  .glass span, .bell span { font-size:11px; opacity:.75; }
+  .glow svg, .glow .bellbody, .key.glow { filter:drop-shadow(0 0 9px #ffd166); }
+  .hit { transform:scale(.93); }
+  .kb { position:relative; height:190px; margin:0 auto; }
+  .key { position:absolute; top:0; border-radius:0 0 8px 8px; display:flex; align-items:flex-end; justify-content:center;
+         padding-bottom:6px; font-size:11px; }
+  .key.w { background:#f8f8f2; color:#333; height:190px; border:1px solid #999; z-index:1; }
+  .key.b { background:#222; color:#ccc; height:115px; z-index:2; font-size:8px; overflow:hidden; padding-bottom:4px; }
+  .key.down { background:var(--acc) !important; }
+  .bells { display:flex; justify-content:center; align-items:flex-end; gap:4px; flex-wrap:wrap; }
+  .bell { display:flex; flex-direction:column; align-items:center; }
+  .bellbody { border-radius:40% 40% 12px 12px; }
+  #single { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  #single svg { width:120px; height:230px; }
+  #slider { width:80%; }
+  #hit { width:200px; height:66px; border-radius:33px; font-size:18px; }
+  #hint { min-height:22px; font-size:16px; }
+  footer { text-align:center; font-size:11px; opacity:.5; padding:14px; }
+  #loading { font-size:13px; opacity:.7; min-height:18px; }
+</style>
+</head>
+<body>
+<header><h1>Гештальт</h1><div id="score"></div></header>
+<main>
+  <section id="menu" class="screen on">
+    <p>«Летучая мышь», И. Штраус (сын): главный вальс из увертюры. В нём пропали ноты — верни их.</p>
+    <h3>Звук</h3><div class="chips" id="sounds"></div>
+    <div class="row"><button class="act sec" id="try">▶ Послушать звук</button><span id="loading"></span></div>
+    <h3>Как подбираем ноты</h3><div class="chips" id="views"></div>
+    <h3>Уровень</h3><div id="levels"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="row">
+      <button class="act sec" id="back">← Меню</button>
+      <b id="lvlname"></b><span id="tries"></span>
+    </div>
+    <div id="notes"></div>
+    <div class="row">
+      <button class="act" id="listen">▶ Слушать</button>
+      <button class="act sec" id="listenNote">♪ Как должно звучать</button>
+    </div>
+    <div id="msg"></div>
+    <div id="pad"></div>
+  </section>
+</main>
+<footer>Прототип 2. Записи инструментов: Versilian Community Sample Library (CC0). «Стекло» синтезируется в браузере.</footer>
+
+<script>
+"use strict";
+// Главный вальс увертюры «Летучей мыши» (соль мажор), по MIDI flutetunes.com id=2481, форшлаги убраны
+const MELODY = [
+  [74,.5],[73,.5],[74,.5],[76,.5],[74,.5],[72,.5],[71,.5],[70,.5],[71,.5],[72,.5],[71,.5],[69,.5],[67,.5],[71,.5],[74,1],[71,1],[72,3],
+  [64,.5],[63,.5],[64,.5],[67,.5],[66,.5],[64,.5],[69,.5],[69,.5],[69,1],[69,1],
+  [64,.5],[63,.5],[64,.5],[67,.5],[66,.5],[64,.5],[62,.5],[62,.5],[62,1],[62,1]
+];
+const BPM = 140, BEAT = 60 / BPM;
+const NOTE_NAMES = ["до","до♯","ре","ре♯","ми","фа","фа♯","соль","соль♯","ля","ля♯","си"];
+const nm = m => NOTE_NAMES[((Math.round(m) % 12) + 12) % 12];
+const SET = [...new Set(MELODY.map(x => x[0]))].sort((a, b) => a - b);
+const RANGE = [60, 79];
+
+// shift: на сколько полутонов выше мелодии звучит инструмент (его родной регистр)
+// tune: живые бокалы расстроены, поправка в полутонах по спектру
+// fix: у VCSL, кроме рояля, файлы подписаны на октаву ниже реального звука (проверено спектром)
+const SOUNDS = [
+  { id:"synth",   name:"Стекло (синтез)", shift:12 },
+  { id:"glass",   name:"Бокалы (запись)", shift:12, fix:12, notes:["D#4","F#4","A#4","D5"], tune:{"D#4":.37,"F#4":-.08,"A#4":.58,"D5":.12} },
+  { id:"glock",   name:"Колокольчики",    shift:24, fix:12, notes:["G4","C5","G5","C6","G6"] },
+  { id:"chimes",  name:"Ручные колокола", shift:12, fix:12, notes:["C4","D4","E4","F#4","G#4","A4","C5","D5","E5","F#5","G#5","A#5"] },
+  { id:"marimba", name:"Маримба",         shift:12, fix:12, notes:["F3","C4","G4","B4","F5","C6"] },
+  { id:"vibes",   name:"Вибрафон",        shift:12, fix:12, notes:["C3","E3","G3","B3","D4","F4","A4","C5","E5"] },
+  { id:"piano",   name:"Рояль",           shift:0,  fix:0,  notes:["C4","D4","E4","F#4","G#4","A#4","C5","D5","E5","F#5","G#5","A#5"] }
+];
+const VIEWS = [ { id:"glasses", name:"Бокалы с водой" }, { id:"keys", name:"Клавиши" }, { id:"bells", name:"Колокольчики" } ];
+const LEVELS = [
+  { id:0, name:"Малыш",   miss:1, glow:true,  labels:true,  free:false, autoDur:true,  tries:3,
+    desc:"Нужная нота подсвечивается. Одно касание — одна нота. 3 попытки." },
+  { id:1, name:"Ученик",  miss:2, glow:false, labels:true,  free:false, autoDur:true,  tries:3,
+    desc:"Подсветки нет — ищи на слух. 3 попытки." },
+  { id:2, name:"Мастер",  miss:3, glow:false, labels:false, free:"step", autoDur:false, tries:Infinity,
+    desc:"Бокалы: наливаешь воду сам по одной ноте. Клавиши и колокольчики: без подписей. Длина ноты — сколько держишь. Подсказка «теплее/холоднее»." },
+  { id:3, name:"Виртуоз", miss:4, glow:false, labels:false, free:"smooth", autoDur:false, tries:Infinity,
+    desc:"Бокалы: вода льётся плавно. Высоту и длину подбираешь сам, подсказок нет." }
+];
+
+const N2M = s => { const m = s.match(/^([A-G])(#?)(-?\d)$/); return {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]] + (m[2] ? 1 : 0) + 12 * (+m[3] + 1); };
+
+let ctx = null, master = null, iosDone = false;
+function audio() {
+  if (!iosDone) { iosDone = true;
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    try { const a = document.createElement("audio"); a.setAttribute("playsinline", ""); a.loop = true;
+      a.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA";
+      const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createDynamicsCompressor(); master.connect(ctx.destination); }
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const buffers = {};
+function loadSound(s) {
+  if (!s.notes || buffers[s.id]) return Promise.resolve();
+  const c = audio(); setLoading("загрузка звука…");
+  return Promise.all(s.notes.map(n => getSample(s.id + "_" + n.replace("#", "s"))
+      .then(ab => new Promise((ok, bad) => c.decodeAudioData(ab, ok, bad)))
+      .then(buf => ({ midi: N2M(n) + s.fix + ((s.tune && s.tune[n]) || 0), buf }))))
+    .then(list => { buffers[s.id] = list; setLoading(""); })
+    .catch(e => { setLoading("звук не загрузился: " + e); throw e; });
+}
+// сэмплы вшиты в страницу (window.SAMPLES, base64), чтобы всё грузилось одним запросом; иначе — из папки s/
+function getSample(key) {
+  const b64 = window.SAMPLES && window.SAMPLES[key];
+  if (b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return Promise.resolve(u.buffer); }
+  return fetch("s/" + key + ".mp3").then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+}
+function setLoading(t) { const el = document.getElementById("loading"); if (el) el.textContent = t; }
+
+// играет ноту (в нотации мелодии) выбранным звуком; dur=null — звучит, пока не вызван stop()
+function playNote(melodyMidi, t0, dur, snd) {
+  snd = snd || cur.sound;
+  const c = audio(), midi = melodyMidi + snd.shift, out = c.createGain();
+  out.connect(master); out.gain.value = 0;
+  const srcs = [];
+  if (snd.id === "synth") {
+    const f = hz(midi);
+    [[1, .6, 1.6], [2.32, .18, .7], [4.25, .07, .35], [6.1, .03, .2]].forEach(([r, a, dec]) => {
+      const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * r; o.type = "sine";
+      g.gain.setValueAtTime(a, t0); g.gain.exponentialRampToValueAtTime(0.0005, t0 + dec * 2.2);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 4); srcs.push(o);
+    });
+    out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(0.9, t0 + 0.004);
+  } else {
+    const list = buffers[snd.id]; if (!list) return () => {};
+    let best = list[0]; list.forEach(x => { if (Math.abs(x.midi - midi) < Math.abs(best.midi - midi)) best = x; });
+    const s = c.createBufferSource(); s.buffer = best.buf; s.playbackRate.value = Math.pow(2, (midi - best.midi) / 12);
+    s.connect(out); s.start(t0); srcs.push(s);
+    out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(1, t0 + 0.005);
+  }
+  let done = false;
+  const stop = (t, fade) => { if (done) return; done = true; t = Math.max(t || c.currentTime, t0 + 0.02); fade = fade || 0.12;
+    out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value || 0.8, t); out.gain.linearRampToValueAtTime(0, t + fade);
+    srcs.forEach(x => { try { x.stop(t + fade + 0.02); } catch (e) {} }); };
+  if (dur) stop(t0 + dur + 0.25, 0.25);
+  return stop;
+}
+function tick(t0) { const c = audio(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1800;
+  g.gain.setValueAtTime(0.05, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.05); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.06); }
+
+const store = { get() { try { return JSON.parse(localStorage.getItem("gestalt2") || "{}"); } catch (e) { return {}; } },
+                set(v) { try { localStorage.setItem("gestalt2", JSON.stringify(v)); } catch (e) {} } };
+const saved = store.get();
+const cur = { sound: SOUNDS.find(s => s.id === saved.sound) || SOUNDS[0], view: VIEWS.find(v => v.id === saved.view) || VIEWS[0] };
+let S = null, playing = null;
+
+function pickMissing(k) {
+  const out = []; while (out.length < k) { const i = Math.floor(Math.random() * MELODY.length); if (!out.includes(i)) out.push(i); }
+  return out.sort((a, b) => a - b);
+}
+function startLevel(lv) {
+  S = { lv, missing: pickMissing(lv.miss), answers: {}, cur: 0, tries: lv.tries, mistakes: 0,
+        water: (RANGE[0] + RANGE[1]) / 2, lastDist: null };
+  if (lv.free !== "smooth") S.water = Math.round(S.water);
+  show("game");
+  document.getElementById("lvlname").textContent = lv.name + " · " + cur.view.name.toLowerCase();
+  document.getElementById("listenNote").style.display = lv.id === 3 ? "none" : "";
+  renderNotes(); renderPad(); updTries();
+  msg("Нажми «Слушать». Пропуски — пунктир.", "");
+}
+const curIdx = () => S.missing[S.cur];
+const target = () => MELODY[curIdx()];
+
+function renderNotes(playAt) {
+  const box = document.getElementById("notes"); box.innerHTML = "";
+  MELODY.forEach(([m, d], i) => {
+    const el = document.createElement("div"); el.className = "n"; el.style.width = Math.max(12, d * 26) + "px";
+    const mi = S.missing.indexOf(i);
+    if (mi >= 0) { if (S.answers[i] !== undefined) { el.classList.add("done"); el.textContent = "✓"; }
+                   else { el.classList.add("miss"); el.textContent = "?"; if (mi === S.cur) el.classList.add("cur"); } }
+    if (playAt === i) el.classList.add("play");
+    box.appendChild(el);
+  });
+}
+
+const lvl01 = m => (m - RANGE[0]) / (RANGE[1] - RANGE[0]);
+const waterFor = m => 0.85 - 0.75 * lvl01(m);     // стучим по бокалу: больше воды — ниже нота
+function glassSVG(water, w, h, id) {
+  const bowl = `M${w*.1},${h*.05} L${w*.9},${h*.05} Q${w*.92},${h*.55} ${w*.5},${h*.62} Q${w*.08},${h*.55} ${w*.1},${h*.05} Z`;
+  const top = h * .05, bottom = h * .6, wl = bottom - (bottom - top) * water;
+  return `<defs><clipPath id="c${id}"><path d="${bowl}"/></clipPath></defs>
+    <path d="${bowl}" fill="rgba(255,255,255,.08)"/>
+    <rect x="0" y="${wl}" width="${w}" height="${h}" fill="var(--water)" opacity=".85" clip-path="url(#c${id})"/>
+    <path d="${bowl}" fill="none" stroke="#dff1ff" stroke-width="2"/>
+    <line x1="${w*.5}" y1="${h*.62}" x2="${w*.5}" y2="${h*.92}" stroke="#dff1ff" stroke-width="3"/>
+    <ellipse cx="${w*.5}" cy="${h*.94}" rx="${w*.3}" ry="${h*.03}" fill="none" stroke="#dff1ff" stroke-width="2"/>`;
+}
+const BELL_COL = ["#e63946","#f3722c","#f8961e","#f9c74f","#90be6d","#43aa8b","#4d908e","#277da1","#577590","#9b5de5","#f15bb5","#ff99c8"];
+
+function bindPress(el, m) {
+  el.addEventListener("pointerdown", e => { e.preventDefault(); press(m, el); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, () => release(el)));
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+function range(a, b) { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; }
+function renderPad() {
+  const pad = document.getElementById("pad"); pad.innerHTML = "";
+  const lv = S.lv, view = cur.view.id;
+  if (lv.free && view === "glasses") {
+    pad.innerHTML = `<div id="single"><svg id="big" viewBox="0 0 120 230"></svg>
+      <div class="row" id="stepCtl"><button class="act sec" id="minus">− вода (выше)</button><button class="act sec" id="plus">+ вода (ниже)</button></div>
+      <input type="range" id="slider" min="0" max="1000">
+      <button class="act" id="hit">Ударить (держи)</button><div id="hint"></div></div>`;
+    document.getElementById("stepCtl").style.display = lv.free === "step" ? "flex" : "none";
+    const sl = document.getElementById("slider"); sl.style.display = lv.free === "smooth" ? "block" : "none";
+    sl.value = Math.round(waterFor(S.water) * 1000);
+    sl.oninput = () => { const w = sl.value / 1000;
+      S.water = Math.min(RANGE[1], Math.max(RANGE[0], RANGE[0] + (RANGE[1] - RANGE[0]) * (0.85 - w) / 0.75)); drawBig(); };
+    document.getElementById("plus").onclick = () => { S.water = Math.max(RANGE[0], Math.round(S.water) - 1); drawBig(); preview(); };
+    document.getElementById("minus").onclick = () => { S.water = Math.min(RANGE[1], Math.round(S.water) + 1); drawBig(); preview(); };
+    const hit = document.getElementById("hit");
+    hit.addEventListener("pointerdown", e => { e.preventDefault(); press(S.water, hit); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => hit.addEventListener(ev, () => release(hit)));
+    hit.addEventListener("contextmenu", e => e.preventDefault());
+    drawBig(); return;
+  }
+  const notes = lv.free ? range(RANGE[0], RANGE[1]) : SET;
+  if (view === "glasses") {
+    const g = document.createElement("div"); g.className = "glasses";
+    notes.forEach(m => { const d = document.createElement("div"); d.className = "glass"; d.dataset.m = m;
+      d.innerHTML = `<svg viewBox="0 0 52 110">${glassSVG(waterFor(m), 52, 110, "g" + m)}</svg><span>${lv.labels ? nm(m) : ""}</span>`;
+      bindPress(d, m); g.appendChild(d); });
+    pad.appendChild(g);
+  } else if (view === "keys") {
+    const isB = m => [1, 3, 6, 8, 10].includes(m % 12);
+    const lo = notes[0] - (isB(notes[0]) ? 1 : 0), hi = notes[notes.length - 1], kb = document.createElement("div"); kb.className = "kb";
+    const whites = range(lo, hi).filter(m => !isB(m));
+    const W = Math.min(44, Math.floor((Math.min(window.innerWidth, 760) - 30) / whites.length));
+    kb.style.width = W * whites.length + "px";
+    range(lo, hi).forEach(m => {
+      const k = document.createElement("div"); k.dataset.m = m;
+      const wi = range(lo, m).filter(x => !isB(x)).length - 1;
+      if (isB(m)) { k.className = "key b"; k.style.width = W * .62 + "px"; k.style.left = (wi + 1) * W - W * .31 + "px"; }
+      else { k.className = "key w"; k.style.width = W + "px"; k.style.left = wi * W + "px"; }
+      if (lv.labels) k.textContent = nm(m);
+      if (!notes.includes(m)) k.style.opacity = .35; else bindPress(k, m);
+      kb.appendChild(k);
+    });
+    pad.appendChild(kb);
+  } else {
+    const b = document.createElement("div"); b.className = "bells"; const many = notes.length > 12;
+    notes.forEach((m, k) => { const d = document.createElement("div"); d.className = "bell"; d.dataset.m = m;
+      const h = 130 - k * (70 / Math.max(1, notes.length - 1));
+      d.innerHTML = `<div class="bellbody" style="width:${many ? 15 : 24}px;height:${h}px;background:${BELL_COL[m % 12]}"></div><span>${lv.labels ? nm(m) : ""}</span>`;
+      bindPress(d, m); b.appendChild(d); });
+    pad.appendChild(b);
+  }
+  glow();
+}
+function glow() {
+  document.querySelectorAll("#pad [data-m]").forEach(el => el.classList.toggle("glow",
+    S.lv.glow && S.cur < S.missing.length && +el.dataset.m === target()[0]));
+}
+function drawBig() { const b = document.getElementById("big"); if (b) b.innerHTML = glassSVG(waterFor(S.water), 120, 230, "big"); }
+function preview() { const c = audio(); playNote(S.water, c.currentTime + 0.01, 0.2); }
+
+function playFragment(opts) {
+  opts = opts || {}; stopPlaying();
+  const c = audio(), t0 = c.currentTime + 0.15; let t = t0;
+  const from = opts.from || 0, to = opts.to === undefined ? MELODY.length : opts.to, timers = [], stops = [];
+  for (let i = from; i < to; i++) {
+    const [m, d] = MELODY[i], dur = d * BEAT, isMiss = S.missing.includes(i), ans = S.answers[i];
+    if (!isMiss || opts.full) stops.push(playNote(m, t, dur));
+    else if (ans !== undefined) stops.push(playNote(ans, t, dur));
+    else tick(t);
+    timers.push(setTimeout(() => renderNotes(i), (t - c.currentTime) * 1000));
+    t += dur;
+  }
+  timers.push(setTimeout(() => { renderNotes(); playing = null; if (opts.done) opts.done(); }, (t - c.currentTime) * 1000 + 50));
+  playing = { timers, stops };
+}
+function stopPlaying() { if (!playing) return; playing.timers.forEach(clearTimeout); playing.stops.forEach(s => s()); playing = null; if (S) renderNotes(); }
+
+let held = null;
+function press(m, el) {
+  if (!S || S.cur >= S.missing.length || held) return;
+  stopPlaying(); const c = audio();
+  el.classList.add("hit", "down");
+  if (S.lv.autoDur) { playNote(m, c.currentTime + 0.005, Math.max(target()[1] * BEAT, 0.3)); held = { el, auto: true }; answer(m, target()[1]); }
+  else held = { el, m, t: c.currentTime, stop: playNote(m, c.currentTime + 0.005, null) };
+}
+function release(el) {
+  if (!held || held.el !== el) return;
+  el.classList.remove("hit", "down");
+  const h = held; held = null; if (h.auto) return;
+  const c = audio(), len = c.currentTime - h.t; h.stop();
+  if (len < 0.06) return;
+  answer(h.m, len / BEAT);
+}
+function answer(m, beats) {
+  const i = curIdx(), [tm, td] = MELODY[i];
+  const pitchOk = S.lv.free === "smooth" && cur.view.id === "glasses" ? Math.abs(m - tm) <= 0.35 : Math.round(m) === tm;
+  const durOk = S.lv.autoDur || (beats >= td * 0.55 && beats <= td * 1.7 + 0.2);
+  if (pitchOk && durOk) {
+    S.answers[i] = tm; S.cur++; S.lastDist = null; renderNotes(); glow(); hint("");
+    if (S.cur >= S.missing.length) return win();
+    return msg("Верно! Следующий пропуск.", "ok");
+  }
+  S.mistakes++;
+  if (S.lv.tries !== Infinity) {
+    S.tries--; updTries();
+    if (S.tries <= 0) { msg("Попытки кончились — фрагмент заново.", "bad");
+      S.answers = {}; S.cur = 0; S.tries = S.lv.tries; S.lastDist = null;
+      setTimeout(() => { renderNotes(); glow(); updTries(); }, 600); return; }
+  }
+  const why = !pitchOk ? "Не та нота." : (beats < td ? "Нота та, но короче нужного." : "Нота та, но длиннее нужного.");
+  msg(why + (S.lv.tries !== Infinity ? ` Осталось попыток: ${S.tries}.` : ""), "bad");
+  if (S.lv.id === 2 && !pitchOk) { const dist = Math.abs(m - tm);
+    hint(S.lastDist === null ? (dist <= 2 ? "Тепло" : "Холодно") : dist < S.lastDist ? "Теплее 🔥" : dist > S.lastDist ? "Холоднее ❄️" : "Так же");
+    S.lastDist = dist; }
+}
+function win() {
+  const base = [10, 20, 40, 80][S.lv.id], pts = Math.max(base - S.mistakes * Math.ceil(base / 8), Math.ceil(base / 4));
+  const st = store.get(); st.total = (st.total || 0) + pts; st.best = st.best || {};
+  st.best[S.lv.id] = Math.max(st.best[S.lv.id] || 0, pts); store.set(st); updScore();
+  msg(`Вальс собран! +${pts}. Слушай целиком…`, "ok");
+  setTimeout(() => playFragment({ done: () => msg(`Готово! +${pts}. Ещё — «Меню».`, "ok") }), 700);
+}
+
+function msg(t, c) { const m = document.getElementById("msg"); m.textContent = t; m.className = c || ""; }
+function hint(t) { const h = document.getElementById("hint"); if (h) h.textContent = t; }
+function updTries() { document.getElementById("tries").textContent = S.lv.tries === Infinity ? "попыток: ∞" : "попыток: " + "●".repeat(S.tries) + "○".repeat(S.lv.tries - S.tries); }
+function updScore() { document.getElementById("score").textContent = "очки: " + (store.get().total || 0); }
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+function chips(boxId, list, key) {
+  const box = document.getElementById(boxId); box.innerHTML = "";
+  list.forEach(x => { const b = document.createElement("button"); b.className = "chip" + (cur[key] === x ? " on" : ""); b.textContent = x.name;
+    b.onclick = () => { cur[key] = x; const st = store.get(); st[key] = x.id; store.set(st); renderMenu();
+      if (key === "sound") { audio(); loadSound(x).then(demo).catch(() => {}); } };
+    box.appendChild(b); });
+}
+function demo() { const c = audio(); [62, 66, 69, 74].forEach((m, k) => playNote(m, c.currentTime + 0.05 + k * 0.22, 0.2)); }
+function renderMenu() {
+  chips("sounds", SOUNDS, "sound"); chips("views", VIEWS, "view");
+  const st = store.get(), box = document.getElementById("levels"); box.innerHTML = "";
+  LEVELS.forEach(lv => { const b = document.createElement("button"); b.className = "lvl";
+    b.innerHTML = `<b>${lv.name}</b> — пропусков: ${lv.miss}${st.best && st.best[lv.id] ? " · рекорд " + st.best[lv.id] : ""}<small>${lv.desc}</small>`;
+    b.onclick = () => { audio(); loadSound(cur.sound).then(() => startLevel(lv)).catch(() => {}); };
+    box.appendChild(b); });
+}
+document.getElementById("try").onclick = () => { audio(); loadSound(cur.sound).then(demo).catch(() => {}); };
+document.getElementById("back").onclick = () => { stopPlaying(); S = null; renderMenu(); show("menu"); };
+document.getElementById("listen").onclick = () => { audio(); playFragment(); };
+document.getElementById("listenNote").onclick = () => { if (S.cur >= S.missing.length) return; const i = curIdx();
+  playFragment({ from: Math.max(0, i - 4), to: i + 1, full: true }); };
+renderMenu(); updScore();
+window.__G = { MELODY, SET, SOUNDS, VIEWS, LEVELS, cur, get S() { return S; }, startLevel, answer, playNote, loadSound, buffers, BEAT };
+</script>
+</body>
+</html>
