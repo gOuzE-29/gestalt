@@ -183,7 +183,7 @@ function playNote(melodyMidi, t0, dur, snd) {
   const stop = (t, fade) => { if (done) return; done = true; t = Math.max(t || c.currentTime, t0 + 0.02); fade = fade || 0.12;
     out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value || 0.8, t); out.gain.linearRampToValueAtTime(0, t + fade);
     srcs.forEach(x => { try { x.stop(t + fade + 0.02); } catch (e) {} }); };
-  if (dur) stop(t0 + dur + 0.25, 0.25);
+  if (dur) stop(t0 + dur - 0.01, 0.07);   // нота гаснет к началу следующей, иначе соседние ноты (ре и до♯) звучат вместе и режут слух
   return stop;
 }
 function tick(t0) { const c = audio(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1800;
