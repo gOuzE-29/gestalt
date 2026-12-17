@@ -88,7 +88,7 @@
     <div id="pad"></div>
   </section>
 </main>
-<footer>Прототип 3. Ксилофон: University of Iowa Musical Instrument Samples. Арфа: VSCO 2 CE (CC0). Рояль Salamander: Alexander Holm, CC BY 3.0.</footer>
+<footer>Прототип 3. Ксилофон: University of Iowa Musical Instrument Samples. Арфа: VSCO 2 CE (CC0). Рояль Salamander: Alexander Holm, CC BY 3.0. Звуковой движок: smplr (MIT).</footer>
 
 <script>
 "use strict";
@@ -140,14 +140,35 @@ function audio() {
 }
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 const buffers = {};
+// Звук инструментов — библиотека smplr (MIT): сама гасит хвосты нот и ограничивает число голосов.
+// Сэмплы берутся из вшитого window.SAMPLES; реальная высота файла = метка + TUNE (замер FFT).
+const samplers = {};
+function samplePreset(id) {
+  const T = (window.TUNE || {})[id] || {};
+  const list = Object.keys(window.SAMPLES || {}).filter(k => k.startsWith(id + "_"))
+    .map(k => { const m = +k.split("_")[1]; return { name: k, pitch: m + (T[m] || 0) }; })
+    .sort((x, y) => x.pitch - y.pitch);
+  const regions = list.map((x, i) => {
+    const lo = i ? Math.floor((list[i - 1].pitch + x.pitch) / 2) + 1 : 0;
+    const hi = i < list.length - 1 ? Math.floor((x.pitch + list[i + 1].pitch) / 2) : 127;
+    return { sample: x.name, pitch: x.pitch, keyRange: [lo, hi] };
+  });
+  return { list, preset: { samples: { baseUrl: "smp", formats: ["mp3"] }, defaults: { ampRelease: 0.07 }, groups: [{ regions }] } };
+}
+const embeddedStorage = { fetch: url => {
+  const k = decodeURIComponent(url.split("/").pop().replace(/\.mp3$/, ""));
+  return getSample(k).then(ab => ({ status: 200, arrayBuffer: () => Promise.resolve(ab) }));
+} };
+function makeSampler(c, id, dest) {
+  const { preset } = samplePreset(id);
+  const smp = window.smplr.Sampler(c, { preset, storage: embeddedStorage, destination: dest, volume: 127 });
+  return smp.ready.then(() => smp);
+}
 function loadSound(s) {
-  if (buffers[s.id]) return Promise.resolve();
-  const c = audio(), keys = Object.keys(window.SAMPLES || {}).filter(k => k.startsWith(s.id + "_")), T = (window.TUNE || {})[s.id] || {};
+  if (s.id === "synth" || samplers[s.id]) return Promise.resolve();
   setLoading("загрузка звука…");
-  return Promise.all(keys.map(k => getSample(k)
-      .then(ab => new Promise((ok, bad) => c.decodeAudioData(ab, ok, bad)))
-      .then(buf => { const m = +k.split("_")[1]; return { midi: m + (T[m] || 0), buf }; })))
-    .then(list => { buffers[s.id] = list; setLoading(""); })
+  return makeSampler(audio(), s.id, master)
+    .then(smp => { samplers[s.id] = smp; buffers[s.id] = samplePreset(s.id).list; setLoading(""); })
     .catch(e => { setLoading("звук не загрузился: " + e); throw e; });
 }
 // сэмплы вшиты в страницу (window.SAMPLES, base64), чтобы всё грузилось одним запросом; иначе — из папки s/
@@ -173,11 +194,11 @@ function playNote(melodyMidi, t0, dur, snd) {
     });
     out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(0.9, t0 + 0.004);
   } else {
-    const list = buffers[snd.id]; if (!list) return () => {};
-    let best = list[0]; list.forEach(x => { if (Math.abs(x.midi - midi) < Math.abs(best.midi - midi)) best = x; });
-    const s = c.createBufferSource(); s.buffer = best.buf; s.playbackRate.value = Math.pow(2, (midi - best.midi) / 12);
-    s.connect(out); s.start(t0); srcs.push(s);
-    out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(1, t0 + 0.005);
+    const smp = samplers[snd.id]; if (!smp) return () => {};
+    // dur задан: нота гаснет к началу следующей (иначе соседние ноты звучат вместе). Без dur — держим, пока палец на кнопке.
+    const h = smp.start({ note: midi, time: t0, duration: dur ? Math.max(dur - 0.01, 0.05) : null, maxVoices: 4 });
+    let off = false;
+    return (t) => { if (off) return; off = true; h.stop(Math.max(t || c.currentTime, t0 + 0.02)); };
   }
   let done = false;
   const stop = (t, fade) => { if (done) return; done = true; t = Math.max(t || c.currentTime, t0 + 0.02); fade = fade || 0.12;
@@ -415,7 +436,7 @@ document.getElementById("listen").onclick = () => { audio(); playFragment(); };
 document.getElementById("listenNote").onclick = () => { if (S.cur >= S.missing.length) return; const i = curIdx();
   playFragment({ from: Math.max(0, i - 4), to: i + 1, full: true }); };
 renderMenu(); updScore();
-window.__G = { MELODY, SET, SOUNDS, VIEWS, LEVELS, cur, get S() { return S; }, startLevel, answer, playNote, loadSound, buffers, BEAT };
+window.__G = { MELODY, SET, SOUNDS, VIEWS, LEVELS, cur, get S() { return S; }, startLevel, answer, playNote, loadSound, buffers, samplers, makeSampler, BEAT };
 </script>
 </body>
 </html>
