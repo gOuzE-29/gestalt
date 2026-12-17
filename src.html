@@ -30,6 +30,9 @@
   .n.cur { box-shadow:0 0 0 3px #fff; }
   .n.done { background:var(--ok); color:#fff; }
   .n.play { background:#fff; color:#000; }
+  .sel svg, .sel .bellbody, .key.sel { outline:3px solid #4caf50; outline-offset:2px; }
+  #submit:disabled { opacity:.4; }
+  #selInfo { font-size:14px; opacity:.85; }
   #msg { min-height:24px; margin:8px 0; font-size:17px; text-align:center; }
   #msg.ok { color:var(--ok); } #msg.bad { color:var(--bad); }
   #pad { margin-top:10px; }
@@ -78,6 +81,9 @@
       <button class="act" id="listen">▶ Слушать</button>
       <button class="act sec" id="listenNote">♪ Как должно звучать</button>
     </div>
+    <div class="row">
+      <button class="act" id="submit" disabled>✓ Вставить ноту</button><span id="selInfo"></span>
+    </div>
     <div id="msg"></div>
     <div id="pad"></div>
   </section>
@@ -87,10 +93,10 @@
 <script>
 "use strict";
 // Главный вальс увертюры «Летучей мыши» (соль мажор), по MIDI flutetunes.com id=2481, форшлаги убраны
+// Первые 4 такта вальса. Сверено с двумя независимыми MIDI (onlinesequencer 4503568 и 1740387):
+// D C# D E D C | B B♭ B C B A | G B D E | E — (в прошлой версии такты 3–4 и продолжение были взяты из второго голоса)
 const MELODY = [
-  [74,.5],[73,.5],[74,.5],[76,.5],[74,.5],[72,.5],[71,.5],[70,.5],[71,.5],[72,.5],[71,.5],[69,.5],[67,.5],[71,.5],[74,1],[71,1],[72,3],
-  [64,.5],[63,.5],[64,.5],[67,.5],[66,.5],[64,.5],[69,.5],[69,.5],[69,1],[69,1],
-  [64,.5],[63,.5],[64,.5],[67,.5],[66,.5],[64,.5],[62,.5],[62,.5],[62,1],[62,1]
+  [74,.5],[73,.5],[74,.5],[76,.5],[74,.5],[72,.5],[71,.5],[70,.5],[71,.5],[72,.5],[71,.5],[69,.5],[67,.5],[71,.5],[74,1],[76,1],[76,3]
 ];
 const BPM = 140, BEAT = 60 / BPM;
 const NOTE_NAMES = ["до","до♯","ре","ре♯","ми","фа","фа♯","соль","соль♯","ля","ля♯","си"];
@@ -199,8 +205,8 @@ function startLevel(lv) {
   show("game");
   document.getElementById("lvlname").textContent = lv.name + " · " + cur.view.name.toLowerCase();
   document.getElementById("listenNote").style.display = lv.id === 3 ? "none" : "";
-  renderNotes(); renderPad(); updTries();
-  msg("Нажми «Слушать». Пропуски — пунктир.", "");
+  renderNotes(); renderPad(); updTries(); clearSel();
+  msg("Нажми «Слушать». Пробуй ноты сколько хочешь, ответ — «Вставить ноту».", "");
 }
 const curIdx = () => S.missing[S.cur];
 const target = () => MELODY[curIdx()];
@@ -317,12 +323,14 @@ function playFragment(opts) {
 }
 function stopPlaying() { if (!playing) return; playing.timers.forEach(clearTimeout); playing.stops.forEach(s => s()); playing = null; if (S) renderNotes(); }
 
+// Нажатие только проигрывает ноту и выбирает её — попытка не тратится.
+// Ответ засчитывается кнопкой «Вставить ноту».
 let held = null;
 function press(m, el) {
   if (!S || S.cur >= S.missing.length || held) return;
   stopPlaying(); const c = audio();
   el.classList.add("hit", "down");
-  if (S.lv.autoDur) { playNote(m, c.currentTime + 0.005, Math.max(target()[1] * BEAT, 0.3)); held = { el, auto: true }; answer(m, target()[1]); }
+  if (S.lv.autoDur) { playNote(m, c.currentTime + 0.005, Math.max(target()[1] * BEAT, 0.3)); held = { el, auto: true }; select(m, target()[1], el); }
   else held = { el, m, t: c.currentTime, stop: playNote(m, c.currentTime + 0.005, null) };
 }
 function release(el) {
@@ -331,7 +339,21 @@ function release(el) {
   const h = held; held = null; if (h.auto) return;
   const c = audio(), len = c.currentTime - h.t; h.stop();
   if (len < 0.06) return;
-  answer(h.m, len / BEAT);
+  select(h.m, len / BEAT, el);
+}
+function select(m, beats, el) {
+  S.sel = { m, beats };
+  document.querySelectorAll("#pad .sel").forEach(x => x.classList.remove("sel"));
+  if (el && el.dataset.m !== undefined) el.classList.add("sel");
+  const btn = document.getElementById("submit"); btn.disabled = false;
+  const lenTxt = S.lv.autoDur ? "" : " · длина " + (beats < 0.75 ? "короткая" : beats < 1.6 ? "средняя" : "долгая");
+  document.getElementById("selInfo").textContent = "выбрано: " + (S.lv.labels ? nm(m) : "нота") + lenTxt;
+}
+function clearSel() {
+  if (S) S.sel = null;
+  document.querySelectorAll("#pad .sel").forEach(x => x.classList.remove("sel"));
+  document.getElementById("submit").disabled = true;
+  document.getElementById("selInfo").textContent = "";
 }
 function answer(m, beats) {
   const i = curIdx(), [tm, td] = MELODY[i];
@@ -386,6 +408,7 @@ function renderMenu() {
 }
 document.getElementById("try").onclick = () => { audio(); loadSound(cur.sound).then(demo).catch(() => {}); };
 document.getElementById("back").onclick = () => { stopPlaying(); S = null; renderMenu(); show("menu"); };
+document.getElementById("submit").onclick = () => { if (!S || !S.sel || S.cur >= S.missing.length) return; const x = S.sel; clearSel(); answer(x.m, x.beats); };
 document.getElementById("listen").onclick = () => { audio(); playFragment(); };
 document.getElementById("listenNote").onclick = () => { if (S.cur >= S.missing.length) return; const i = curIdx();
   playFragment({ from: Math.max(0, i - 4), to: i + 1, full: true }); };
