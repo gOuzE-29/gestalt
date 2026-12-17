@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Гештальт — выбор звука</title>
+<style>
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#14213d; color:#f1f1f1; -webkit-user-select:none; user-select:none; }
+  header { padding:12px 14px; background:#1d2d50; }
+  header h1 { margin:0; font-size:18px; } header p { margin:6px 0 0; font-size:13px; opacity:.75; }
+  main { padding:10px; max-width:640px; margin:0 auto; }
+  .card { background:#1d2d50; border-radius:12px; padding:12px; margin:10px 0; display:flex; align-items:center; gap:10px; }
+  .card .t { flex:1; } .card b { font-size:17px; } .card small { display:block; opacity:.65; font-size:12px; margin-top:3px; }
+  .card button { border:0; border-radius:10px; padding:12px 14px; font-size:15px; font-weight:600; background:#fca311; color:#000; }
+  .card button.sec { background:#3a4d7a; color:#fff; font-weight:500; }
+  .card.on { outline:3px solid #fca311; }
+  #status { text-align:center; font-size:13px; opacity:.7; min-height:18px; }
+  h2 { font-size:14px; opacity:.7; margin:18px 4px 4px; }
+</style>
+</head>
+<body>
+<header><h1>Гештальт — выбор звука</h1>
+<p>«Вальс» — начало вальса из «Летучей мыши». «Гамма» — ноты по очереди. Громкость на телефоне — вверх.</p></header>
+<main>
+  <div id="status"></div>
+  <div id="list"></div>
+</main>
+<script>
+"use strict";
+const PHRASE = [[74,.5],[73,.5],[74,.5],[76,.5],[74,.5],[72,.5],[71,.5],[70,.5],[71,.5],[72,.5],[71,.5],[69,.5],[67,.5],[71,.5],[74,1],[71,1],[72,2]];
+const SCALE = [62,64,66,67,69,71,72,74,76];
+const BEAT = 60 / 140;
+// shift: в какой октаве инструмент играет мелодию (полутона)
+const GROUPS = [
+ ["Ударные с высотой (University of Iowa, без ограничений)", [
+  { id:"bells",    name:"Колокольчики (глокеншпиль)", src:"Iowa, латунные молоточки", shift:12 },
+  { id:"xylo",     name:"Ксилофон",                   src:"Iowa, палисандровые палочки", shift:12 },
+  { id:"marimba",  name:"Маримба, мягкие палочки",    src:"Iowa, шерстяные палочки", shift:0 },
+  { id:"marimbaH", name:"Маримба, жёсткие палочки",   src:"Iowa, резиновые палочки", shift:12 },
+  { id:"vibes",    name:"Вибрафон",                   src:"Iowa", shift:0 } ]],
+ ["Духовые и струнные (University of Iowa)", [
+  { id:"flute",    name:"Флейта",   src:"Iowa, с вибрато", shift:12 },
+  { id:"clarinet", name:"Кларнет",  src:"Iowa", shift:0 },
+  { id:"violin",   name:"Скрипка",  src:"Iowa, смычком", shift:0 } ]],
+ ["Другие библиотеки", [
+  { id:"harp",       name:"Арфа",             src:"VSCO 2 CE, CC0", shift:0 },
+  { id:"salamander", name:"Рояль Salamander", src:"Alexander Holm, Yamaha C5, CC BY 3.0", shift:0 },
+  { id:"vcslpiano",  name:"Рояль из прошлой версии", src:"VCSL, CC0 — для сравнения", shift:0 } ]]
+];
+const TUNE = window.TUNE || {};
+let ctx = null, master = null, iosDone = false;
+function audio() {
+  if (!iosDone) { iosDone = true;
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    try { const a = document.createElement("audio"); a.setAttribute("playsinline", ""); a.loop = true;
+      a.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA";
+      const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createDynamicsCompressor(); master.connect(ctx.destination); }
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+const bufs = {};
+function b64(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+function load(id) {
+  if (bufs[id]) return Promise.resolve(bufs[id]);
+  const c = audio(), keys = Object.keys(window.SAMPLES).filter(k => k.startsWith(id + "_"));
+  return Promise.all(keys.map(k => new Promise((ok, bad) => c.decodeAudioData(b64(window.SAMPLES[k]), ok, bad))
+      .then(buf => { const m = +k.split("_")[1]; return { midi: m + ((TUNE[id] || {})[m] || 0), buf }; })))
+    .then(list => (bufs[id] = list));
+}
+let active = [];
+function stopAll() { active.forEach(s => { try { s.stop(); } catch (e) {} }); active = []; }
+function note(list, midi, t0, dur) {
+  const c = audio(); let best = list[0];
+  list.forEach(x => { if (Math.abs(x.midi - midi) < Math.abs(best.midi - midi)) best = x; });
+  const s = c.createBufferSource(), g = c.createGain();
+  s.buffer = best.buf; s.playbackRate.value = Math.pow(2, (midi - best.midi) / 12);
+  s.connect(g); g.connect(master);
+  g.gain.setValueAtTime(1, t0); g.gain.setValueAtTime(1, t0 + dur + 0.15); g.gain.linearRampToValueAtTime(0, t0 + dur + 0.45);
+  s.start(t0); s.stop(t0 + dur + 0.5); active.push(s);
+}
+function play(inst, kind, card) {
+  audio(); stopAll();
+  document.querySelectorAll(".card").forEach(c => c.classList.remove("on")); card.classList.add("on");
+  status("загрузка…");
+  load(inst.id).then(list => {
+    status(""); const c = audio(); let t = c.currentTime + 0.1;
+    if (kind === "w") PHRASE.forEach(([m, d]) => { note(list, m + inst.shift, t, d * BEAT); t += d * BEAT; });
+    else SCALE.forEach(m => { note(list, m + inst.shift, t, 0.35); t += 0.4; });
+  }).catch(e => status("ошибка: " + e));
+}
+function status(t) { document.getElementById("status").textContent = t; }
+const list = document.getElementById("list");
+GROUPS.forEach(([title, items]) => {
+  const h = document.createElement("h2"); h.textContent = title; list.appendChild(h);
+  items.forEach(inst => {
+    const c = document.createElement("div"); c.className = "card";
+    c.innerHTML = `<div class="t"><b>${inst.name}</b><small>${inst.src}</small></div><button>▶ Вальс</button><button class="sec">Гамма</button>`;
+    const [bw, bs] = c.querySelectorAll("button");
+    bw.onclick = () => play(inst, "w", c); bs.onclick = () => play(inst, "s", c);
+    list.appendChild(c);
+  });
+});
+window.__S = { GROUPS, load, bufs };
+</script>
+</body>
+</html>
