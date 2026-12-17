@@ -64,7 +64,7 @@
 <header><h1>Гештальт</h1><div id="score"></div></header>
 <main>
   <section id="menu" class="screen on">
-    <p>«Летучая мышь», И. Штраус (сын): главный вальс из увертюры. В нём пропали ноты — верни их.</p>
+    <p>П. И. Чайковский, «Вальс цветов» из балета «Щелкунчик», тема валторн. В ней пропали ноты — верни их.</p>
     <h3>Звук</h3><div class="chips" id="sounds"></div>
     <div class="row"><button class="act sec" id="try">▶ Послушать звук</button><span id="loading"></span></div>
     <h3>Как подбираем ноты</h3><div class="chips" id="views"></div>
@@ -93,20 +93,21 @@
 <script>
 "use strict";
 // Главный вальс увертюры «Летучей мыши» (соль мажор), по MIDI flutetunes.com id=2481, форшлаги убраны
-// Первые 4 такта вальса. Сверено с двумя независимыми MIDI (onlinesequencer 4503568 и 1740387):
-// D C# D E D C | B B♭ B C B A | G B D E | E — (в прошлой версии такты 3–4 и продолжение были взяты из второго голоса)
+// «Вальс цветов» («Щелкунчик»), тема валторн, 7 тактов (ре мажор).
+// Сверено с двумя MIDI onlinesequencer (3603633 — валторна, 5941133). Короткие украшения слиты с основной нотой.
+// ля ре фа♯ | соль — — | фа♯ (2 такта) | ля ре фа♯ | соль фа♯. ми | ля — ре
 const MELODY = [
-  [74,.5],[73,.5],[74,.5],[76,.5],[74,.5],[72,.5],[71,.5],[70,.5],[71,.5],[72,.5],[71,.5],[69,.5],[67,.5],[71,.5],[74,1],[76,1],[76,3]
+  [69,1],[74,1],[78,1],[79,3],[78,6],[69,1],[74,1],[78,1],[79,1],[78,1.75],[76,.25],[81,2],[74,1]
 ];
-const BPM = 140, BEAT = 60 / BPM;
+const BPM = 160, BEAT = 60 / BPM;
 const NOTE_NAMES = ["до","до♯","ре","ре♯","ми","фа","фа♯","соль","соль♯","ля","ля♯","си"];
 const nm = m => NOTE_NAMES[((Math.round(m) % 12) + 12) % 12];
 const SET = [...new Set(MELODY.map(x => x[0]))].sort((a, b) => a - b);
-const RANGE = [60, 79];
+const RANGE = [64, 83];
 
 // Звуки выбраны шифу 17.12. Ключи сэмплов: id_<midi>; TUNE — измеренная поправка высоты файла (полутона)
 const SOUNDS = [
-  { id:"xylo",       name:"Ксилофон", shift:12 },
+  { id:"xylo",       name:"Ксилофон" },
   { id:"harp",       name:"Арфа" },
   { id:"salamander", name:"Рояль Salamander" }
 ].map(x => Object.assign({ shift:0 }, x));
@@ -195,7 +196,8 @@ const cur = { sound: SOUNDS.find(s => s.id === saved.sound) || SOUNDS[0], view: 
 let S = null, playing = null;
 
 function pickMissing(k) {
-  const out = []; while (out.length < k) { const i = Math.floor(Math.random() * MELODY.length); if (!out.includes(i)) out.push(i); }
+  const cand = MELODY.map((x, i) => i).filter(i => MELODY[i][1] >= 0.5);   // короткие ноты-украшения не прячем
+  const out = []; while (out.length < k) { const i = cand[Math.floor(Math.random() * cand.length)]; if (!out.includes(i)) out.push(i); }
   return out.sort((a, b) => a - b);
 }
 function startLevel(lv) {
@@ -381,7 +383,7 @@ function win() {
   const base = [10, 20, 40, 80][S.lv.id], pts = Math.max(base - S.mistakes * Math.ceil(base / 8), Math.ceil(base / 4));
   const st = store.get(); st.total = (st.total || 0) + pts; st.best = st.best || {};
   st.best[S.lv.id] = Math.max(st.best[S.lv.id] || 0, pts); store.set(st); updScore();
-  msg(`Вальс собран! +${pts}. Слушай целиком…`, "ok");
+  msg(`Мелодия собрана! +${pts}. Слушай целиком…`, "ok");
   setTimeout(() => playFragment({ done: () => msg(`Готово! +${pts}. Ещё — «Меню».`, "ok") }), 700);
 }
 
