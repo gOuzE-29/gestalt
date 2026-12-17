@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Гештальт — прототип 2</title>
+<title>Гештальт — прототип 3</title>
 <style>
   :root { --bg:#14213d; --panel:#1d2d50; --txt:#f1f1f1; --acc:#fca311; --ok:#4caf50; --bad:#e63946; --water:#4cc9f0; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -82,7 +82,7 @@
     <div id="pad"></div>
   </section>
 </main>
-<footer>Прототип 2. Записи инструментов: Versilian Community Sample Library (CC0). «Стекло» синтезируется в браузере.</footer>
+<footer>Прототип 3. Ксилофон: University of Iowa Musical Instrument Samples. Арфа: VSCO 2 CE (CC0). Рояль Salamander: Alexander Holm, CC BY 3.0.</footer>
 
 <script>
 "use strict";
@@ -98,18 +98,12 @@ const nm = m => NOTE_NAMES[((Math.round(m) % 12) + 12) % 12];
 const SET = [...new Set(MELODY.map(x => x[0]))].sort((a, b) => a - b);
 const RANGE = [60, 79];
 
-// shift: на сколько полутонов выше мелодии звучит инструмент (его родной регистр)
-// tune: живые бокалы расстроены, поправка в полутонах по спектру
-// fix: у VCSL, кроме рояля, файлы подписаны на октаву ниже реального звука (проверено спектром)
+// Звуки выбраны шифу 17.12. Ключи сэмплов: id_<midi>; TUNE — измеренная поправка высоты файла (полутона)
 const SOUNDS = [
-  { id:"synth",   name:"Стекло (синтез)", shift:12 },
-  { id:"glass",   name:"Бокалы (запись)", shift:12, fix:12, notes:["D#4","F#4","A#4","D5"], tune:{"D#4":.37,"F#4":-.08,"A#4":.58,"D5":.12} },
-  { id:"glock",   name:"Колокольчики",    shift:24, fix:12, notes:["G4","C5","G5","C6","G6"] },
-  { id:"chimes",  name:"Ручные колокола", shift:12, fix:12, notes:["C4","D4","E4","F#4","G#4","A4","C5","D5","E5","F#5","G#5","A#5"] },
-  { id:"marimba", name:"Маримба",         shift:12, fix:12, notes:["F3","C4","G4","B4","F5","C6"] },
-  { id:"vibes",   name:"Вибрафон",        shift:12, fix:12, notes:["C3","E3","G3","B3","D4","F4","A4","C5","E5"] },
-  { id:"piano",   name:"Рояль",           shift:0,  fix:0,  notes:["C4","D4","E4","F#4","G#4","A#4","C5","D5","E5","F#5","G#5","A#5"] }
-];
+  { id:"xylo",       name:"Ксилофон", shift:12 },
+  { id:"harp",       name:"Арфа" },
+  { id:"salamander", name:"Рояль Salamander" }
+].map(x => Object.assign({ shift:0 }, x));
 const VIEWS = [ { id:"glasses", name:"Бокалы с водой" }, { id:"keys", name:"Клавиши" }, { id:"bells", name:"Колокольчики" } ];
 const LEVELS = [
   { id:0, name:"Малыш",   miss:1, glow:true,  labels:true,  free:false, autoDur:true,  tries:3,
@@ -140,11 +134,12 @@ function audio() {
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 const buffers = {};
 function loadSound(s) {
-  if (!s.notes || buffers[s.id]) return Promise.resolve();
-  const c = audio(); setLoading("загрузка звука…");
-  return Promise.all(s.notes.map(n => getSample(s.id + "_" + n.replace("#", "s"))
+  if (buffers[s.id]) return Promise.resolve();
+  const c = audio(), keys = Object.keys(window.SAMPLES || {}).filter(k => k.startsWith(s.id + "_")), T = (window.TUNE || {})[s.id] || {};
+  setLoading("загрузка звука…");
+  return Promise.all(keys.map(k => getSample(k)
       .then(ab => new Promise((ok, bad) => c.decodeAudioData(ab, ok, bad)))
-      .then(buf => ({ midi: N2M(n) + s.fix + ((s.tune && s.tune[n]) || 0), buf }))))
+      .then(buf => { const m = +k.split("_")[1]; return { midi: m + (T[m] || 0), buf }; })))
     .then(list => { buffers[s.id] = list; setLoading(""); })
     .catch(e => { setLoading("звук не загрузился: " + e); throw e; });
 }
@@ -211,6 +206,7 @@ const curIdx = () => S.missing[S.cur];
 const target = () => MELODY[curIdx()];
 
 function renderNotes(playAt) {
+  if (!S) return;
   const box = document.getElementById("notes"); box.innerHTML = "";
   MELODY.forEach(([m, d], i) => {
     const el = document.createElement("div"); el.className = "n"; el.style.width = Math.max(12, d * 26) + "px";
@@ -304,6 +300,7 @@ function drawBig() { const b = document.getElementById("big"); if (b) b.innerHTM
 function preview() { const c = audio(); playNote(S.water, c.currentTime + 0.01, 0.2); }
 
 function playFragment(opts) {
+  if (!S) return;
   opts = opts || {}; stopPlaying();
   const c = audio(), t0 = c.currentTime + 0.15; let t = t0;
   const from = opts.from || 0, to = opts.to === undefined ? MELODY.length : opts.to, timers = [], stops = [];
@@ -350,7 +347,7 @@ function answer(m, beats) {
     S.tries--; updTries();
     if (S.tries <= 0) { msg("Попытки кончились — фрагмент заново.", "bad");
       S.answers = {}; S.cur = 0; S.tries = S.lv.tries; S.lastDist = null;
-      setTimeout(() => { renderNotes(); glow(); updTries(); }, 600); return; }
+      setTimeout(() => { if (S) { renderNotes(); glow(); updTries(); } }, 600); return; }
   }
   const why = !pitchOk ? "Не та нота." : (beats < td ? "Нота та, но короче нужного." : "Нота та, но длиннее нужного.");
   msg(why + (S.lv.tries !== Infinity ? ` Осталось попыток: ${S.tries}.` : ""), "bad");
