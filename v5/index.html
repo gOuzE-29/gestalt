@@ -23,8 +23,8 @@
   --glow: #ffb31f; --glow-soft: #ffd98c;        /* подсветка, звёзды */
   --good: #2c7d4c;
   --bad: #b3203f;
-  --water: #3fae9f;
-  --glass: #fffdf3;
+  --drop: #3fae9f;        /* капли-попытки */
+  --key-lip: #dcd4b8; --key-down: #d3c8a4; --black-lip: #5c3f6b; --black-down: #7a5a8a; --glow-lip: #d98c00; --key-sel: #ffd3cf; --black-sel: #7a2247;   /* пианино */
   /* краски нот: по кругу для разных высот */
   --n0: #e2335f; --n1: #ff8a1e; --n2: #f7c21b; --n3: #4da553; --n4: #1f9c94; --n5: #8a4fb0; --n6: #e86fa6; --n7: #a65a2e; --n8: #6d8f1f;
   /* фоны карточек мелодий: по кругу */
@@ -73,7 +73,6 @@ h3 { font: 700 16px/1.2 var(--font-text); margin: 16px 0 8px; }
 .pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pick button { background: var(--shade); border-radius: 16px; min-height: 52px; padding: 6px 4px; font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .pick button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
-.pick svg { width: 34px; height: 30px; }
 .lvl { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; width: 100%; min-height: 66px; margin-bottom: 8px; padding: 9px 16px; text-align: left; background: var(--paper); border-radius: 18px; }
 .lvl b { font: 650 16px/1.2 var(--font-title); } .lvl small { font-size: 14px; font-weight: 400; color: var(--ink-soft); display: block; margin-top: 2px; }
 .lvl .rec { text-align: right; font-size: 13px; font-weight: 400; }
@@ -96,32 +95,28 @@ h3 { font: 700 16px/1.2 var(--font-text); margin: 16px 0 8px; }
 .row { flex: none; display: flex; gap: 8px; } .row .flat { flex: 1; font-size: 15px; padding: 0 8px; }
 #msg { flex: none; min-height: 42px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 16px; line-height: 1.25; text-wrap: balance; }
 #msg.ok { color: var(--good); font-weight: 700; } #msg.bad { color: var(--bad); font-weight: 700; }
-#pad { flex: 1; min-height: 0; position: relative; }
+#pad { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 #submit { flex: none; width: 100%; margin-bottom: 5px; }
 
-.grid { display: grid; height: 100%; gap: 6px; max-height: 420px; }
-.press { touch-action: none; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; min-width: 0; border-radius: 16px; transition: transform .08s; }
-.press .nm { font-size: 14px; line-height: 20px; height: 20px; flex: none; }
-.press.down { transform: scale(.94); }
-.press svg { flex: 1 1 0; min-height: 0; width: 100%; overflow: visible; }
-.press.glow { background: var(--glow); box-shadow: 0 0 0 3px var(--ink); animation: breathe 1.3s ease-in-out infinite; }
+.press { touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transition: transform .08s; }
 @keyframes breathe { 50% { background: var(--glow-soft); } }
-.press.sel { box-shadow: inset 0 0 0 3px var(--ink); }
-.kb { position: relative; height: 100%; max-height: 330px; margin: 0 auto; }
-.key { position: absolute; top: 0; padding-bottom: 8px; transform-origin: top; }
-.key.w { height: 100%; background: var(--paper); border-radius: 0 0 12px 12px; box-shadow: inset 0 0 0 1.5px var(--ink); }
-.key.b { height: 60%; background: var(--ink); color: var(--paper); border-radius: 0 0 9px 9px; z-index: 2; }
-.key .dot { width: 58%; aspect-ratio: 1; border-radius: 50%; margin-bottom: 4px; }
-.key.off { pointer-events: none; } .key.w.off { background: var(--shade); box-shadow: inset 0 0 0 1.5px var(--ink-soft); } .key.b.off { background: var(--ink-soft); } .key.off .nm { display: none; } .key .nm { font-size: 13px; }
-.key.b .nm { font-size: 11px; line-height: 11px; height: 24px; }
-.key.w.glow { background: var(--glow); } .key.b.glow { background: var(--glow); color: var(--ink); }
-.key.w.sel { box-shadow: inset 0 0 0 4px var(--go); } .key.b.sel { box-shadow: inset 0 0 0 4px var(--go); }
-.key.down { transform: scaleY(.98); filter: brightness(.88); }
-.one { height: 100%; display: grid; grid-template-columns: 74px 1fr 74px; grid-template-rows: 1fr auto; gap: 6px 10px; align-items: center; justify-items: center; padding-bottom: 6px; }
-#big { height: 100%; width: 100%; min-height: 0; touch-action: none; overflow: hidden; display: flex; justify-content: center; } #big svg { height: 100%; width: 100%; }
-.step { width: 74px; height: 88px; background: var(--shade); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; gap: 2px; } .step b { font-size: 30px; line-height: 1; }
-#hit { grid-column: 1 / -1; width: 100%; min-height: 58px; background: var(--ink); color: var(--paper); border-radius: 18px; font-size: 17px; touch-action: none; } #hit.down { background: var(--go); transform: none; } #hit.sel { box-shadow: 0 0 0 3px var(--glow); }
-.side { font-size: 14px; text-align: center; }
+/* пианино: корпус с планкой, на планке названия чёрных клавиш */
+.piano { height: 100%; max-height: calc(min(100vw, 480px) / var(--n) * 8.4 + 24px); margin: 0 -14px; padding: 0 3px 5px; background: var(--ink); border-radius: 14px; display: flex; flex-direction: column; }
+.fall { flex: none; position: relative; height: 10px; } .fall.txt { height: 24px; }
+.fall span { position: absolute; transform: translateX(-50%); color: var(--paper); font-weight: 700; font-size: 12.5px; line-height: 24px; white-space: nowrap; }
+.keys { flex: 1; min-height: 0; position: relative; }
+.key { position: absolute; top: 0; }
+.key.w { height: 100%; padding-bottom: 14px; background: var(--paper); border: solid var(--ink); border-width: 0 .75px; border-radius: 0 0 7px 7px; box-shadow: inset 0 -8px 0 var(--key-lip); }
+.key.b { height: 62%; padding-bottom: 18px; background: var(--ink); border-radius: 0 0 5px 5px; box-shadow: inset 0 -10px 0 var(--black-lip); z-index: 2; }
+.key.b::after { content: ""; position: absolute; inset: 0 -3px -5px; }      /* палец шире чёрной клавиши */
+.key .nm { font-size: 13px; line-height: 20px; flex: none; white-space: nowrap; }
+.key.w.sel { background: var(--key-sel); } .key.b.sel { background: var(--black-sel); }
+.key.sel::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--go); margin-bottom: 5px; flex: none; }
+.key.b.sel::before { box-shadow: 0 0 0 2px var(--paper); margin-bottom: 2px; }
+.key.glow { animation: breathe 1.3s ease-in-out infinite; } .key.w.glow { background: var(--glow); box-shadow: inset 0 -8px 0 var(--glow-lip); } .key.b.glow { background: var(--glow); box-shadow: inset 0 -10px 0 var(--glow-lip), 0 0 0 2px var(--ink); }
+.key.down { transform: translateY(4px); animation: none; }
+.key.w.down { background: var(--key-down); box-shadow: inset 0 -3px 0 var(--key-lip); } .key.b.down { background: var(--black-down); box-shadow: inset 0 -4px 0 var(--black-lip); }
+.key.glow.down { background: var(--glow-lip); }
 
 /* итог */
 #win { position: fixed; inset: 0; background: var(--ground); display: none; overflow: auto; z-index: 5; }
@@ -133,8 +128,8 @@ h3 { font: 700 16px/1.2 var(--font-text); margin: 16px 0 8px; }
 .petal { transition: fill .25s, opacity .25s; }
 .petal.dim { fill: var(--ink); opacity: .13; }
 .petal.lit { opacity: 1; }
-@media (max-height: 700px) { #game { gap: 5px; } #msg { min-height: 38px; font-size: 15px; } .go { min-height: 52px; } .row .flat { min-height: 44px; } #board svg { max-height: 23vh; } #hit { min-height: 50px; } }
-@media (max-width: 350px) { .key.b .nm { font-size: 9px; } .key .nm { font-size: 11px; } }
+@media (max-height: 700px) { #game { gap: 5px; } #msg { min-height: 38px; font-size: 15px; } .go { min-height: 52px; } .row .flat { min-height: 44px; } #board svg { max-height: 23vh; } }
+@media (max-width: 350px) { .key .nm { font-size: 12px; } .fall span { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -150,7 +145,6 @@ h3 { font: 700 16px/1.2 var(--font-text); margin: 16px 0 8px; }
 <section id="setup" class="screen">
   <div class="bar"><button class="flat icon" id="toHome" aria-label="К мелодиям"></button><b>Все мелодии</b></div>
   <div class="hero" id="hero"></div>
-  <h3>Чем подбирать ноты</h3><div class="pick" id="views"></div>
   <h3>Чем звучит мелодия</h3><div class="pick" id="sounds"></div>
   <h3>Уровень</h3><div id="levels"></div>
 </section>
@@ -177,22 +171,18 @@ h3 { font: 700 16px/1.2 var(--font-text); margin: 16px 0 8px; }
 /* ---------- настройки игры ---------- */
 const MEL = window.MELODIES;
 const SOUNDS = [ { id: "piano", name: "Рояль" }, { id: "harp", name: "Арфа" }, { id: "xylo", name: "Ксилофон" } ];
-const VIEWS = [
-  { id: "glasses", name: "Бокалы", one: "светящийся бокал" },
-  { id: "keys", name: "Клавиши", one: "светящуюся клавишу" },
-  { id: "bells", name: "Колокольчики", one: "светящийся колокольчик" } ];
 const LEVELS = [
   { id: 0, name: "Малыш",   miss: 1, glow: true,  easy: true,  tries: 3, base: 10, desc: "1 нота, она светится" },
   { id: 1, name: "Ученик",  miss: 2, glow: false, easy: true,  tries: 3, base: 20, desc: "2 ноты, ищи на слух" },
-  { id: 2, name: "Мастер",  miss: 3, glow: false, easy: false, tries: Infinity, base: 40, step: true, hints: true, desc: "3 ноты, важна и длина. Есть подсказки" },
-  { id: 3, name: "Виртуоз", miss: 4, glow: false, easy: false, tries: Infinity, base: 80, step: false, hints: false, desc: "4 ноты, высота и длина без подсказок" } ];
-const CENTS_OK = 0.35;          // допуск плавной воды, полутона
+  { id: 2, name: "Мастер",  miss: 3, glow: false, easy: false, tries: Infinity, base: 40, hints: true, desc: "3 ноты, важна и длина. Есть подсказки" },
+  { id: 3, name: "Виртуоз", miss: 4, glow: false, easy: false, tries: Infinity, base: 80, hints: false, desc: "4 ноты, высота и длина без подсказок" } ];
 const TAIL = 0.45;              // затухание после последней ноты, с
 const NAMES = ["до","до♯","ре","ре♯","ми","фа","фа♯","соль","соль♯","ля","ля♯","си"];
 const nm = m => NAMES[((Math.round(m) % 12) + 12) % 12];
 const $ = id => document.getElementById(id);
 const range = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
-const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
+const BLACK_AT = { 1: .9, 3: 1.1, 6: .857, 8: 1, 10: 1.143 };        // середина чёрной клавиши от левого края белой слева, в ширинах белой
+const isBlack = m => m % 12 in BLACK_AT;
 const end = M => Math.max(...M.melody.map(n => n[0] + n[2]));
 const setOf = M => [...new Set(M.melody.map(n => n[1]))].sort((a, b) => a - b);
 // высоты, доступные на уровнях без помощи: сплошные полутоны, не меньше октавы
@@ -274,9 +264,10 @@ function start(M, o) {
 const KEY = "gestalt5";
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} } };
 const init = store.get();
-const cur = { mel: MEL[0], sound: SOUNDS.some(s => s.id === init.sound) ? init.sound : "piano", view: VIEWS.some(v => v.id === init.view) ? init.view : "glasses" };
+const cur = { mel: MEL[0], sound: SOUNDS.some(s => s.id === init.sound) ? init.sound : "piano" };
 const rec = (id, lv) => (((store.get().mel || {})[id] || {})[lv]) || null;
 const save = (k, v) => { const s = store.get(); s[k] = v; store.set(s); };
+{ const s = store.get(); if ("view" in s) { delete s.view; store.set(s); } }      // раньше хранился способ подбора, теперь есть только пианино
 
 /* ---------- рисунки ---------- */
 const I = {
@@ -294,22 +285,7 @@ function rosette(M, lit) {
 }
 const litBy = M => i => !!rec(M.id, i % 4);
 const card = i => `var(--card${i % 4})`;
-const waterOf = (m, lo, hi) => .86 - .7 * (m - lo) / (hi - lo || 1);           // стучим по бокалу: больше воды, ниже звук
-function glass(water, color, id, label) {
-  const b = "M14 8 Q8 74 50 82 Q92 74 86 8 Z", y = 80 - 70 * water;
-  return `<svg viewBox="0 0 100 142" aria-hidden="true"><defs><clipPath id="${id}"><path d="${b}"/></clipPath></defs>
-    <path d="${b}" fill="var(--glass)"/><g clip-path="url(#${id})"><rect class="wr" x="0" y="${y}" width="100" height="90" fill="${color}"/><path class="wl" d="M0 ${y}h100" stroke="var(--paper)" stroke-width="3" opacity=".75"/></g>
-    <path d="M24 18 Q22 44 30 60" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round" opacity=".7"/>
-    <path d="${b}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/><path d="M50 82V130M26 134Q50 122 74 134Z" fill="var(--ink)" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${label || ""}</svg>`;
-}
-function bell(k, color) {       // k: 0 большой и низкий, 1 маленький и высокий
-  const s = 1 - .42 * k;
-  return `<svg viewBox="0 0 100 112" aria-hidden="true"><g transform="translate(50 ${6 + 102 * (1 - s)}) scale(${s})"><circle cy="7" r="7" fill="none" stroke="var(--ink)" stroke-width="5"/><circle cy="93" r="9" fill="var(--ink)"/><path d="M0 14C-30 14-30 50-33 66Q-36 78-46 86H46Q36 78 33 66C30 50 30 14 0 14Z" fill="${color}" stroke="var(--ink)" stroke-width="4.5" stroke-linejoin="round"/><path d="M-15 32Q-20 44-20 60" fill="none" stroke="var(--paper)" stroke-width="6" stroke-linecap="round" opacity=".75"/></g></svg>`;
-}
-const VICON = { glasses: '<svg viewBox="0 0 34 30"><path d="M9 3q-2 14 8 15 10-1 8-15zM17 18v8M11 27h12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.500 10h15q-1 7-7.500 7t-7.500-7z" fill="var(--water)"/></svg>',
-  keys: '<svg viewBox="0 0 34 30"><path d="M4 3h26v23H4zM12.700 14v12M21.300 14v12" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/><path d="M10 3h5.500v12H10zM18.500 3H24v12h-5.500z" fill="currentColor"/></svg>',
-  bells: '<svg viewBox="0 0 34 30"><path d="M17 3c-8 0-7 9-8 13-.5 3-3 4-4 6h24c-1-2-3.500-3-4-6-1-4 0-13-8-13z" fill="var(--glow)" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/><circle cx="17" cy="25.500" r="3" fill="currentColor"/></svg>' };
-const drop = full => `<svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 2C6 9 3 12 3 16.500a7 7 0 0 0 14 0C17 12 14 9 10 2z" fill="${full ? "var(--water)" : "none"}" stroke="var(--ink)" stroke-width="2"/></svg>`;
+const drop = full => `<svg viewBox="0 0 20 26" aria-hidden="true"><path d="M10 2C6 9 3 12 3 16.500a7 7 0 0 0 14 0C17 12 14 9 10 2z" fill="${full ? "var(--drop)" : "none"}" stroke="var(--ink)" stroke-width="2"/></svg>`;
 
 /* ---------- экраны выбора ---------- */
 function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0, 0); }
@@ -332,9 +308,7 @@ function setup(M) {
   show("setup");
 }
 function picks() {
-  $("views").innerHTML = VIEWS.map(v => `<button data-view="${v.id}" aria-pressed="${cur.view === v.id}">${VICON[v.id]}${v.name}</button>`).join("");
   $("sounds").innerHTML = SOUNDS.map(v => `<button data-sound="${v.id}" aria-pressed="${cur.sound === v.id}">${v.name}</button>`).join("");
-  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { cur.view = b.dataset.view; save("view", cur.view); picks(); });
   document.querySelectorAll("[data-sound]").forEach(b => b.onclick = () => { const id = cur.sound = b.dataset.sound; save("sound", id); stopPlay(); picks();
     ready().then(() => { if (cur.sound === id && $("setup").classList.contains("on")) start(cur.mel, { to: Math.min(4, cur.mel.melody.length - 1), acc: false, kind: "demo" }); }); });
 }
@@ -357,11 +331,11 @@ const hidden = () => S.miss.filter(i => !(i in S.ans));
 const target = () => S.M.melody[S.miss[S.at]];
 function begin(lv) {
   stopPlay(); const M = cur.mel, [lo, hi] = span(M);
-  S = { M, lv, lo, hi, miss: choose(M, lv.miss), ans: {}, at: 0, tries: lv.tries, bad: 0, sel: null, last: null, lock: false, water: lv.step ? Math.round((lo + hi) / 2) : (lo + hi) / 2 };
+  S = { M, lv, lo, hi, miss: choose(M, lv.miss), ans: {}, at: 0, tries: lv.tries, bad: 0, sel: null, last: null, lock: false };
   held = null; $("win").classList.remove("on"); $("gTitle").textContent = M.title; $("gLevel").textContent = lv.name;
   $("hear").style.display = lv.id === 3 ? "none" : "";
   show("game"); drawTries(); pad(); board(); unselect(); label();
-  say(lv.glow ? `Нажми ${VIEWS.find(v => v.id === cur.view).one}, потом «Вставить ноту».` : lv.easy ? "Послушай, найди пропавшую ноту и вставь её." : "Нота звучит, пока держишь палец. Подбери высоту и длину.");
+  say(lv.glow ? "Нажми светящуюся клавишу, потом «Вставить ноту»." : lv.easy ? "Послушай, найди пропавшую ноту и вставь её." : "Нота звучит, пока держишь палец. Подбери высоту и длину.");
 }
 function board() {
   const { M, lv } = S, s = setOf(M), T = end(M), rows = M.melody.length > 24 ? 2 : 1, W = 360, L = 26, H = rows === 2 ? 92 : 136, lo = s[0], sp = s[s.length - 1] - lo || 1;
@@ -396,37 +370,14 @@ function pressable(el, get) {
   el.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (held && held.el === el && held.id === "key") release(); } });
 }
 function pad() {
-  const { M, lv, lo, hi } = S, box = $("pad"), v = cur.view; box.innerHTML = "";
-  if (!lv.easy && v === "glasses") return bigGlass(box);
-  const all = lv.easy ? setOf(M) : range(lo, hi), color = m => lv.easy ? noteColor(M, m) : "var(--water)", L = m => lv.easy ? `<span class="nm">${v === "keys" ? nm(m).replace("♯", "<br>♯") : nm(m)}</span>` : "";
-  const mk = (m, cls, html) => { const b = document.createElement("button"); b.className = "press " + cls; b.dataset.m = m; b.innerHTML = html; b.setAttribute("aria-label", lv.easy ? nm(m) : "нота " + (m - lo + 1)); pressable(b, () => m); return b; };
-  if (v === "keys") {
-    const a = isBlack(all[0]) ? all[0] - 1 : all[0], z = isBlack(all[all.length - 1]) ? all[all.length - 1] + 1 : all[all.length - 1], ws = range(a, z).filter(m => !isBlack(m));
-    const kb = document.createElement("div"), w = 100 / ws.length; kb.className = "kb"; kb.style.maxWidth = ws.length * 62 + "px";
-    range(a, z).forEach(m => { const b = mk(m, "key " + (isBlack(m) ? "b" : "w"), (lv.easy && all.includes(m) ? `<span class="dot" style="background:${color(m)}"></span>` : "") + L(m)), i = ws.filter(x => x < m).length;
-      b.style.width = (isBlack(m) ? w * .7 : w) + "%"; b.style.left = (isBlack(m) ? i * w - w * .35 : i * w) + "%";
-      if (!all.includes(m)) { b.classList.add("off"); b.tabIndex = -1; b.disabled = true; } kb.appendChild(b); });
-    box.appendChild(kb);
-  } else {
-    const g = document.createElement("div"), cols = all.length <= 4 ? all.length : all.length <= 10 ? Math.ceil(all.length / 2) : Math.min(7, Math.ceil(all.length / 3)); g.className = "grid";
-    g.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`; g.style.gridTemplateRows = `repeat(${Math.ceil(all.length / cols)}, minmax(0, 1fr))`;
-    all.forEach((m, i) => g.appendChild(mk(m, "", (v === "glasses" ? glass(waterOf(m, all[0], all[all.length - 1]), color(m), "g" + m) : bell(i / (all.length - 1), lv.easy ? color(m) : "var(--glow)")) + L(m)))); box.appendChild(g);
-  }
+  const { lv, lo, hi } = S, a = isBlack(lo) ? lo - 1 : lo, z = isBlack(hi) ? hi + 1 : hi, ws = range(a, z).filter(m => !isBlack(m)), w = 100 / ws.length, kb = document.createElement("div");
+  kb.className = "piano"; kb.style.setProperty("--n", ws.length); kb.innerHTML = `<div class="fall${lv.easy ? " txt" : ""}" aria-hidden="true"></div><div class="keys"></div>`;
+  range(a, z).forEach(m => { const bl = isBlack(m), b = document.createElement("button"), x = bl ? (ws.indexOf(m - 1) + BLACK_AT[m % 12]) * w : ws.indexOf(m) * w;
+    b.className = "press key " + (bl ? "b" : "w"); b.dataset.m = m; b.style.width = (bl ? w * .6 : w) + "%"; b.style.left = (bl ? x - w * .3 : x) + "%"; b.setAttribute("aria-label", lv.easy ? nm(m) : "нота " + (m - a + 1));
+    if (lv.easy) { if (bl) kb.firstChild.insertAdjacentHTML("beforeend", `<span style="left:${x}%">${nm(m)}</span>`); else b.innerHTML = `<span class="nm">${nm(m)}</span>`; }
+    pressable(b, () => m); kb.lastChild.appendChild(b); });
+  $("pad").replaceChildren(kb);
   glowNow();
-}
-function bigGlass(box) {
-  const st = S.lv.step;
-  box.innerHTML = `<div class="one">${st ? '<button class="step" id="less"><b>−</b>меньше<br>воды</button>' : '<div class="side">Тяни воду пальцем</div>'}
-    <div id="big" ${st ? "" : 'role="slider" tabindex="0" aria-label="Уровень воды"'}></div>
-    ${st ? '<button class="step" id="more"><b>+</b>больше<br>воды</button>' : '<div class="side">Меньше воды, выше звук</div>'}<button class="press" id="hit" style="justify-content:center">Держи, чтобы звучало</button></div>`;
-  const b = $("big"); b.innerHTML = glass(waterOf(S.water, S.lo, S.hi), "var(--water)", "gb", st ? "" : `<g id="grip"><circle cx="50" r="11" fill="var(--glow)" stroke="var(--ink)" stroke-width="3"/><path d="M46-2.5l4-4 4 4M46 2.500l4 4 4-4" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`);
-  const set = m => { S.water = Math.min(S.hi, Math.max(S.lo, m)); const y = 80 - 70 * waterOf(S.water, S.lo, S.hi); b.querySelector(".wr").setAttribute("y", y); b.querySelector(".wl").setAttribute("d", `M0 ${y}h100`); if (!st) $("grip").setAttribute("transform", `translate(0 ${y})`); if (!st) { b.setAttribute("aria-valuemin", S.lo); b.setAttribute("aria-valuemax", S.hi); b.setAttribute("aria-valuenow", S.water.toFixed(1)); } unselect(); };
-  if (st) { const go = d => () => { if (held || S.lock) return; stopPlay(); set(S.water + d); const c = audio(); voice(c, out, cur.sound, S.water, c.currentTime + .01, .25, 64); }; $("less").onclick = go(1); $("more").onclick = go(-1); }
-  else { let id = null; const mv = e => { const r = b.querySelector("svg").getBoundingClientRect(), k = Math.min(r.width / 100, r.height / 142), y = (e.clientY - (r.top + (r.height - 142 * k) / 2)) / k; set(S.lo + (S.hi - S.lo) * (.86 - (80 - y) / 70) / .7); };
-    b.addEventListener("pointerdown", e => { if (held || S.lock) return; e.preventDefault(); id = e.pointerId; b.setPointerCapture(id); mv(e); });
-    b.addEventListener("pointermove", e => { if (id === e.pointerId) mv(e); }); ["pointerup", "pointercancel"].forEach(v => b.addEventListener(v, () => { id = null; }));
-    b.addEventListener("keydown", e => { const d = { ArrowUp: -.1, ArrowDown: .1 }[e.key]; if (d) { e.preventDefault(); set(S.water + d); } }); set(S.water); }
-  pressable($("hit"), () => S.water);
 }
 function glowNow() { document.querySelectorAll("#pad [data-m]").forEach(b => b.classList.toggle("glow", !!S && S.lv.glow && S.at < S.miss.length && +b.dataset.m === target()[1])); }
 
@@ -445,7 +396,7 @@ function unselect() { if (S) S.sel = null; document.querySelectorAll("#pad .sel"
 function answer() {
   if (!S || !S.sel || S.lock || held || S.at >= S.miss.length) return; stopPlay();
   const { m, sec } = S.sel, lv = S.lv, [, tm, tl] = target(), need = tl * S.M.unit, i = S.miss[S.at]; unselect();
-  const smooth = !lv.easy && !lv.step && cur.view === "glasses", pitchOk = smooth ? Math.abs(m - tm) <= CENTS_OK : m === tm;
+  const pitchOk = m === tm;
   const lenOk = lv.easy || (sec >= (need < .3 ? .03 : need * .55) && sec <= need * 1.7 + .12);
   if (pitchOk && lenOk) { S.ans[i] = tm; S.at++; S.last = null; board(); glowNow(); if (S.at >= S.miss.length) { S.lock = true; const s = S; say("Верно!", "ok"); setTimeout(() => { if (S === s) win(); }, 450); return; } say("Верно! Ищи следующую.", "ok"); return; }
   S.bad++;
@@ -481,7 +432,7 @@ $("credits").innerHTML = MEL.map(M => `<p><b>${M.title}.</b> ${M.composer}. ${M.
 home(); load("piano").catch(() => {}); load(cur.sound).catch(() => {});
 
 /* для автотестов */
-window.__G = { MEL, SOUNDS, VIEWS, LEVELS, span, setOf, lengthOf, get S() { return S; }, get ctx() { return ctx; }, get play() { return play; }, get bank() { return bank; }, load,
+window.__G = { MEL, SOUNDS, LEVELS, span, setOf, lengthOf, get S() { return S; }, get ctx() { return ctx; }, get play() { return play; }, get bank() { return bank; }, load,
   async render(id, snd, o) { await load("piano"); await load(snd); const M = MEL.find(x => x.id === id), c = new OfflineAudioContext(1, Math.ceil(12 * 44100), 44100); schedule(c, chain(c), M, snd, 0, o); return (await c.startRendering()).getChannelData(0); } };
 </script>
 </body>
